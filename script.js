@@ -1,6 +1,6 @@
 (() => {
   const doc = document.documentElement;
-  doc.classList.add('js');
+  
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = s => document.querySelector(s);
 
@@ -68,9 +68,9 @@
   const cv = $('#ink'), cx = cv.getContext('2d');
   let W, H, DPR, parts = [], mouse = { x: -999, y: -999 };
   function size() {
-    DPR = Math.min(devicePixelRatio || 1, 2);
+    DPR = innerWidth < 700 ? 1 : Math.min(devicePixelRatio || 1, 2);
     W = cv.width = innerWidth * DPR; H = cv.height = innerHeight * DPR;
-    const count = Math.round(Math.min(70, innerWidth / 14));
+    const count = Math.round(Math.min(innerWidth < 700 ? 22 : 70, innerWidth / 14));
     parts = Array.from({ length: count }, () => ({
       x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2 + .6) * DPR,
       vx: (Math.random() - .5) * .15 * DPR, vy: (-Math.random() * .3 - .05) * DPR, p: Math.random() * 6
@@ -109,12 +109,15 @@
 
   /* ---- Scroll reveal + progress ---- */
   const items = document.querySelectorAll('.reveal, .steps li');
+  const showAll = () => items.forEach(el => el.classList.add('in'));
   if ('IntersectionObserver' in window && !reduce) {
+    doc.classList.add('js-ready');
     const io = new IntersectionObserver(es => es.forEach(e => {
       if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-    }), { threshold: .15 });
-    items.forEach((el, i) => { el.style.transitionDelay = el.matches('li') ? (i % 3) * .12 + 's' : ''; io.observe(el); });
-  } else items.forEach(el => el.classList.add('in'));
+    }), { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+    items.forEach((el, i) => { if (el.matches('li')) el.style.transitionDelay = (i % 3) * .1 + 's'; io.observe(el); });
+    setTimeout(showAll, 4000); // failsafe: never leave content hidden
+  } else showAll();
   const bar = $('.progress');
   function prog() {
     const m = doc.scrollHeight - innerHeight;
